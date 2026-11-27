@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.spec
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+.env
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+*.env
+
+# Node.js
+node_modules/
+
+# Firebase / credenciales — NUNCA commitear
+config/
+serviceAccountKey.json
+*.json
+!package.json
+!package-lock.json
+!requirements*.txt
+
+# Salida del ETL
+output_depurado/
+
+# Datos de entrada (pueden ser sensibles)
+data/
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community 360 — Dashboard Analítico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- Overlay de Inicio de Sesión -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-badge">C360</span>
+        <h1>Community 360</h1>
+        <p>Panel Analítico en Tiempo Real (Appwrite 3FN)</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label for="login-correo">Correo electrónico</label>
+          <input type="email" id="login-correo" placeholder="admin@c360.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Contraseña</label>
+          <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="error-msg hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-login-submit">
+          Iniciar sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal del Dashboard -->
+  <div id="app-wrapper" class="app-wrapper hidden">
+    <header class="navbar">
+      <div class="navbar-left">
+        <span class="brand-badge">C360</span>
+        <span class="navbar-title">Community 360</span>
+        <nav class="nav-tabs" aria-label="Navegación principal">
+          <button type="button" class="nav-tab active" data-view="dashboard">Dashboard</button>
+          <button type="button" class="nav-tab" data-view="usuarios">Usuarios</button>
+          <button type="button" class="nav-tab" data-view="analitica">Analítica</button>
+          <button type="button" class="nav-tab" data-view="config">Configuración</button>
+        </nav>
+      </div>
+      <div class="navbar-right">
+        <span id="admin-name" class="admin-name">Admin</span>
+        <span id="admin-role-badge" class="role-badge">admin</span>
+        <button type="button" id="btn-theme-toggle" class="btn-theme-toggle" title="Cambiar entre modo claro y oscuro" aria-label="Cambiar tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" id="btn-copy-token" class="btn btn-secondary btn-sm" title="Copiar JWT para Postman">
+          Copiar Token
+        </button>
+        <button type="button" id="btn-logout" class="btn btn-danger btn-sm">
+          Salir
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VISTA 1: DASHBOARD (Compacta) ==================== -->
+      <section id="view-dashboard" class="view-section">
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-accent">
+            <span class="kpi-label">Total Usuarios</span>
+            <strong class="kpi-value" id="kpi-total-usuarios">0</strong>
+          </div>
+          <div class="kpi-card kpi-warning">
+            <span class="kpi-label">Usuarios en Riesgo</span>
+            <strong class="kpi-value" id="kpi-en-riesgo">0</strong>
+          </div>
+          <div class="kpi-card kpi-info">
+            <span class="kpi-label">Total Interacciones</span>
+            <strong class="kpi-value" id="kpi-total-interacciones">0</strong>
+          </div>
+          <div class="kpi-card kpi-success">
+            <span class="kpi-label">Sentimiento Promedio</span>
+            <strong class="kpi-value" id="kpi-sentimiento">0.00</strong>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <h3>Interacciones por Canal</h3>
+            <div class="chart-container">
+              <canvas id="chartCanales"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h3>Estatus de Retención de Usuarios</h3>
+            <div class="chart-container">
+              <canvas id="chartEstatus"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <h2>Actividad Reciente</h2>
+              <p class="section-subtitle">Últimas 5 interacciones registradas en la comunidad</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-ir-usuarios">
+              Gestionar Usuarios e Interacciones →
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Canal</th>
+                  <th>Tipo</th>
+                  <th>Tema</th>
+                  <th>Sentimiento</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-dashboard-recientes">
+                <tr><td colspan="6" class="empty-cell">Cargando actividad reciente...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 2: USUARIOS (Interacciones + Padrón) ==================== -->
+      <section id="view-usuarios" class="view-section hidden">
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <h2>Interacciones en Tiempo Real</h2>
+              <p class="section-subtitle">Registro, filtrado y edición en vivo de interacciones de usuarios</p>
+            </div>
+            <button type="button" id="btn-nueva-interaccion" class="btn btn-primary">
+              + Nueva Interacción
+            </button>
+          </div>
+
+          <div class="filters-bar">
+            <select id="filtro-canal" class="filter-input">
+              <option value="">Todos los canales</option>
+            </select>
+            <select id="filtro-tema" class="filter-input">
+              <option value="">Todos los temas</option>
+            </select>
+            <select id="filtro-tipo" class="filter-input">
+              <option value="">Todos los tipos</option>
+            </select>
+            <input type="text" id="filtro-usuario" class="filter-input" placeholder="Filtrar por id_usuario..." />
+            <button type="button" id="btn-filtrar-interacciones" class="btn btn-secondary btn-sm">Filtrar</button>
+            <button type="button" id="btn-limpiar-interacciones" class="btn btn-secondary btn-sm">Limpiar</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-interacciones">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Canal</th>
+                  <th>Tipo</th>
+                  <th>Tema</th>
+                  <th>Texto</th>
+                  <th>Sentimiento</th>
+                  <th>Etiquetas</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-interacciones">
+                <tr><td colspan="8" class="empty-cell">Cargando interacciones...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <button type="button" id="btn-inter-prev" class="btn btn-secondary btn-sm">Anterior</button>
+            <span id="inter-page-info" class="page-info">Página 1</span>
+            <button type="button" id="btn-inter-next" class="btn btn-secondary btn-sm">Siguiente</button>
+          </div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <h2>Padrón de Usuarios</h2>
+              <p class="section-subtitle">Protección de privacidad geográfica para usuarios sin consentimiento de datos</p>
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <select id="filtro-estatus-usuario" class="filter-input">
+              <option value="">Todos los estatus</option>
+              <option value="activo">Activo</option>
+              <option value="en_riesgo">En riesgo</option>
+              <option value="inactivo">Inactivo</option>
+            </select>
+            <select id="filtro-consentimiento-usuario" class="filter-input">
+              <option value="">Todo consentimiento</option>
+              <option value="true">Con consentimiento</option>
+              <option value="false">Sin consentimiento</option>
+            </select>
+            <input type="text" id="filtro-busqueda-usuario" class="filter-input" placeholder="Buscar por alias o ID..." />
+            <button type="button" id="btn-filtrar-usuarios" class="btn btn-secondary btn-sm">Buscar</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="tabla-usuarios">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Alias</th>
+                  <th>Rango Edad</th>
+                  <th>Estatus</th>
+                  <th>Ubicación</th>
+                  <th>Canal Principal</th>
+                  <th>Última Actividad</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-usuarios">
+                <tr><td colspan="7" class="empty-cell">Cargando usuarios...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <button type="button" id="btn-user-prev" class="btn btn-secondary btn-sm">Anterior</button>
+            <span id="user-page-info" class="page-info">Página 1 de 1</span>
+            <button type="button" id="btn-user-next" class="btn btn-secondary btn-sm">Siguiente</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 3: ANALÍTICA ==================== -->
+      <section id="view-analitica" class="view-section hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-accent">
+            <span class="kpi-label">Prom. Mensajes (30D)</span>
+            <strong class="kpi-value" id="ana-prom-mensajes">0</strong>
+          </div>
+          <div class="kpi-card kpi-info">
+            <span class="kpi-label">Prom. Interacciones (30D)</span>
+            <strong class="kpi-value" id="ana-prom-interacciones-30d">0</strong>
+          </div>
+          <div class="kpi-card kpi-success">
+            <span class="kpi-label">Prom. Publicaciones (30D)</span>
+            <strong class="kpi-value" id="ana-prom-publicaciones-30d">0</strong>
+          </div>
+          <div class="kpi-card kpi-warning">
+            <span class="kpi-label">Prom. Interacciones / Persona</span>
+            <strong class="kpi-value" id="ana-prom-interacciones-persona">0</strong>
+          </div>
+          <div class="kpi-card kpi-ws">
+            <span class="kpi-label">País Más Popular</span>
+            <strong class="kpi-value" id="ana-pais-popular">—</strong>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3>Participación de Interacciones por Fecha</h3>
+                <span id="ana-hora-count" class="section-subtitle"></span>
+              </div>
+              <div class="periodo-pills" id="filtro-periodo-hora" role="group" aria-label="Filtrar periodo">
+                <button type="button" class="periodo-pill" data-periodo="1d">1D</button>
+                <button type="button" class="periodo-pill" data-periodo="1w">1S</button>
+                <button type="button" class="periodo-pill" data-periodo="1m">1M</button>
+                <button type="button" class="periodo-pill" data-periodo="1y">1A</button>
+                <button type="button" class="periodo-pill active" data-periodo="all">Max</button>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chartHoras"></canvas>
+            </div>
+            <div id="ana-hora-detalle" class="chart-selection-info hidden"></div>
+          </div>
+          <div class="card chart-card">
+            <h3>Sentimiento Promedio por Canal</h3>
+            <div class="chart-container">
+              <canvas id="chartSentimientoCanal"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h3>Distribución por Tema</h3>
+            <div class="chart-container">
+              <canvas id="chartTemas"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h3>Interacciones por Dispositivo</h3>
+            <div class="chart-container">
+              <canvas id="chartDispositivos"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h3>Usuarios por País</h3>
+            <div class="chart-container">
+              <canvas id="chartPaises"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h3>Demografía por Rango de Edad</h3>
+            <div class="chart-container">
+              <canvas id="chartEdades"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h3>Top Intereses Principales</h3>
+            <div class="chart-container">
+              <canvas id="chartIntereses"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <h2>Etiquetas Más Frecuentes</h2>
+              <p class="section-subtitle">Tendencias temáticas extraídas de la relación 3FN interaccion_etiqueta</p>
+            </div>
+          </div>
+          <div id="ana-top-etiquetas" class="tags-cloud">
+            <span class="text-muted">Cargando etiquetas...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 4: CONFIGURACIÓN (Superadmin) ==================== -->
+      <section id="view-config" class="view-section hidden">
+        <div id="config-no-access" class="card section-card hidden">
+          <h2>Acceso Restringido</h2>
+          <p class="section-subtitle">
+            Solo los usuarios con rol <strong>superadmin</strong> pueden administrar cuentas de acceso y configuración del sistema.
+          </p>
+        </div>
+
+        <div id="config-superadmin-panel" class="config-grid hidden">
+          <div class="card section-card">
+            <div class="section-header">
+              <div>
+                <h2>Agregar Usuario de Acceso</h2>
+                <p class="section-subtitle">Crea cuentas para docentes evaluadores u otros administradores</p>
+              </div>
+            </div>
+            <form id="form-crear-admin" class="modal-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="admin-new-nombre">Nombre completo *</label>
+                  <input type="text" id="admin-new-nombre" placeholder="ej. Prof. Evaluador" required />
+                </div>
+                <div class="form-group">
+                  <label for="admin-new-correo">Correo electrónico *</label>
+                  <input type="email" id="admin-new-correo" placeholder="docente@universidad.edu" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="admin-new-password">Contraseña (mín. 6 caracteres) *</label>
+                  <input type="password" id="admin-new-password" minlength="6" placeholder="••••••••" required />
+                </div>
+                <div class="form-group">
+                  <label for="admin-new-rol">Rol de acceso *</label>
+                  <select id="admin-new-rol">
+                    <option value="evaluador">Evaluador (Docente / Lectura y pruebas)</option>
+                    <option value="admin">Administrador</option>
+                    <option value="superadmin">Superadmin</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" id="btn-crear-admin">
+                + Crear Cuenta de Acceso
+              </button>
+            </form>
+          </div>
+
+          <div class="card section-card">
+            <div class="section-header">
+              <div>
+                <h2>Mantenimiento de Caché</h2>
+                <p class="section-subtitle">Recarga en RAM los 6 catálogos desde Appwrite si se actualizaron externamente</p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btn-refresh-cache">
+                Refrescar Caché RAM
+              </button>
+            </div>
+          </div>
+
+          <div class="card section-card">
+            <div class="section-header">
+              <div>
+                <h2>Usuarios Administrativos Registrados</h2>
+                <p class="section-subtitle">Gestiona el estado activo de cada cuenta</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Creado</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-admin-users">
+                  <tr><td colspan="6" class="empty-cell">Cargando cuentas...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Crear/Editar Interacción -->
+  <div id="modal-interaccion" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-titulo">Nueva Interacción</h3>
+        <button type="button" id="btn-cerrar-modal" class="btn-icon" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-interaccion" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-id-usuario">ID Usuario *</label>
+            <input type="text" id="input-id-usuario" placeholder="ej. USR_0001" required />
+          </div>
+          <div class="form-group">
+            <label for="input-id-canal">Canal *</label>
+            <select id="input-id-canal" required></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-id-tipo">Tipo de Interacción *</label>
+            <select id="input-id-tipo" required></select>
+          </div>
+          <div class="form-group">
+            <label for="input-id-tema">Tema *</label>
+            <select id="input-id-tema" required></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-id-dispositivo">Dispositivo *</label>
+            <select id="input-id-dispositivo" required></select>
+          </div>
+          <div class="form-group">
+            <label for="input-reacciones">Reacciones Recibidas</label>
+            <input type="number" id="input-reacciones" min="0" value="0" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="input-texto">Texto / Contenido</label>
+          <textarea id="input-texto" rows="3" placeholder="Escribe el contenido de la interacción..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="input-sentimiento">
+            Sentimiento: <strong id="sentimiento-valor-label">0.00</strong>
+          </label>
+          <input type="range" id="input-sentimiento" min="-1" max="1" step="0.05" value="0" />
+        </div>
+
+        <div class="form-group">
+          <label for="input-etiquetas">Etiquetas (separadas por coma)</label>
+          <input type="text" id="input-etiquetas" placeholder="ej. musica, aviso, bienvenida" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancelar-modal" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-guardar-interaccion">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenedor de Notificaciones Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

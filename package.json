@@ -1,0 +1,28 @@
+{
+  "name": "community-360",
+  "version": "1.0.0",
+  "description": "Dashboard analítico en tiempo real Community 360 conectado a Appwrite (3FN)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "seed:admin": "node src/scripts/seedAdmin.js",
+    "setup:appwrite": "node src/scripts/setupAppwrite.js",
+    "import:csv": "node src/scripts/importCsvToAppwrite.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2",
+    "node-appwrite": "^14.1.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
