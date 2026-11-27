@@ -26,7 +26,7 @@ env/
 node_modules/
 
 # Firebase / credenciales — NUNCA commitear
-config/
+/config/
 serviceAccountKey.json
 *.json
 !package.json
