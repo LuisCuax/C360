@@ -1,5 +1,7 @@
 # Community 360 — Dashboard Analítico en Tiempo Real
 
+Consulta la [documentación técnica](docs/DOCUMENTACION_TECNICA.md) para arquitectura, esquema Appwrite, API, configuración, carga de datos y despliegue.
+
 Aplicación web Full-Stack conectada a **Appwrite Databases** bajo un esquema documental normalizado en **Tercera Forma Normal (3FN)**, con actualizaciones en tiempo real mediante **Socket.io**, autenticación **JWT** y caché de catálogos en RAM.
 
 ## Stack Tecnológico
